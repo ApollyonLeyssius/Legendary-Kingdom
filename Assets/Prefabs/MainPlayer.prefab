@@ -127,6 +127,7 @@ MonoBehaviour:
   playerCamera: {fileID: 0}
   animator: {fileID: 2675269097854985917}
   moveSpeed: 5
+  sprintSpeed: 9
   rotationSmoothTime: 0.1
   jumpHeight: 1
   gravity: -20
@@ -138,6 +139,8 @@ MonoBehaviour:
   startingPitch: 15
   minPitch: -25
   maxPitch: 65
+  useSprintAnimation: 1
+  showAnimatorDebug: 1
 --- !u!114 &9039008771324201304
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -239,6 +242,14 @@ MonoBehaviour:
       m_Calls: []
     m_ActionId: 9caa3d8a-6b2f-4e8e-8bad-6ede561bd9be
     m_ActionName: UI/TrackedDeviceOrientation
+  - m_PersistentCalls:
+      m_Calls: []
+    m_ActionId: 896501bb-2fe4-442f-9881-92002a2cef30
+    m_ActionName: 'Player/Open Quest Log[/Keyboard/j,/Keyboard/tab]'
+  - m_PersistentCalls:
+      m_Calls: []
+    m_ActionId: 878472cd-6f6b-4479-a964-ef4ae36bafcf
+    m_ActionName: 'Player/Accept Quest[/Keyboard/f]'
   m_NeverAutoSwitchControlSchemes: 0
   m_DefaultControlScheme: Keyboard&Mouse
   m_DefaultActionMap: Player
@@ -259,6 +270,7 @@ MonoBehaviour:
   maxHealth: 100
   loadDeathSceneOnDeath: 1
   sceneLoader: {fileID: 0}
+  characterType: 0
 --- !u!114 &6764824011267557621
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -276,6 +288,7 @@ MonoBehaviour:
   enemyLayer:
     serializedVersion: 2
     m_Bits: 128
+  animator: {fileID: 0}
 --- !u!95 &2675269097854985917
 Animator:
   serializedVersion: 7
