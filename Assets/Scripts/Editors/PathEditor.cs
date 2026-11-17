@@ -10,9 +10,58 @@ public class PathEditor : Editor
     private Path path;
     private bool isDrawing;
 
+    private SerializedProperty width;
+    private SerializedProperty splineResolution;
+    private SerializedProperty widthSegments;
+
+    private SerializedProperty terrainLayer;
+    private SerializedProperty terrainOffset;
+    private SerializedProperty terrainRayHeight;
+    private SerializedProperty terrainRayDistance;
+
+    private SerializedProperty enableTextureBlending;
+    private SerializedProperty edgeBlendWidth;
+    private SerializedProperty startFadeLength;
+    private SerializedProperty endFadeLength;
+
+    private SerializedProperty irregularEdges;
+    private SerializedProperty edgeVariation;
+    private SerializedProperty edgeNoiseScale;
+
+    private SerializedProperty pathMaterial;
+    private SerializedProperty points;
+
+    private bool pathFoldout = true;
+    private bool terrainFoldout = false;
+    private bool appearanceFoldout = true;
+    private bool materialFoldout = true;
+    private bool pointsFoldout = true;
+
     private void OnEnable()
     {
         path = (Path)target;
+
+        width = serializedObject.FindProperty("width");
+        splineResolution = serializedObject.FindProperty("splineResolution");
+        widthSegments = serializedObject.FindProperty("widthSegments");
+
+        terrainLayer = serializedObject.FindProperty("terrainLayer");
+        terrainOffset = serializedObject.FindProperty("terrainOffset");
+        terrainRayHeight = serializedObject.FindProperty("terrainRayHeight");
+        terrainRayDistance = serializedObject.FindProperty("terrainRayDistance");
+
+        enableTextureBlending = serializedObject.FindProperty("enableTextureBlending");
+        edgeBlendWidth = serializedObject.FindProperty("edgeBlendWidth");
+        startFadeLength = serializedObject.FindProperty("startFadeLength");
+        endFadeLength = serializedObject.FindProperty("endFadeLength");
+
+        irregularEdges = serializedObject.FindProperty("irregularEdges");
+        edgeVariation = serializedObject.FindProperty("edgeVariation");
+        edgeNoiseScale = serializedObject.FindProperty("edgeNoiseScale");
+
+        pathMaterial = serializedObject.FindProperty("pathMaterial");
+        points = serializedObject.FindProperty("points");
+
         SceneView.duringSceneGui += OnSceneGUI;
     }
 
@@ -23,16 +72,207 @@ public class PathEditor : Editor
 
     public override void OnInspectorGUI()
     {
-        DrawDefaultInspector();
+        serializedObject.Update();
 
-        EditorGUILayout.Space();
+        EditorGUILayout.Space(5);
+
+        DrawHeader();
+
+        EditorGUILayout.Space(10);
+
+        DrawPathSettings();
+        DrawTerrainSettings();
+        DrawAppearanceSettings();
+        DrawMaterialSettings();
+        DrawPointsSettings();
+
+        EditorGUILayout.Space(10);
+
+        DrawPathActions();
+
+        serializedObject.ApplyModifiedProperties();
+    }
+
+    private void DrawHeader()
+    {
         EditorGUILayout.LabelField(
-            "Path Drawing",
+            "DIRT PATH TOOL",
             EditorStyles.boldLabel);
 
-        if (GUILayout.Button("Draw Path"))
+        EditorGUILayout.LabelField(
+            "Create and customize terrain paths.",
+            EditorStyles.miniLabel);
+
+        EditorGUILayout.Space(5);
+
+        if (isDrawing)
+        {
+            EditorGUILayout.HelpBox(
+                "Drawing Mode Active - Click on terrain to add points.",
+                MessageType.Info);
+        }
+        else
+        {
+            EditorGUILayout.HelpBox(
+                "Ready to create your path.",
+                MessageType.None);
+        }
+    }
+
+    private void DrawPathSettings()
+    {
+        pathFoldout = EditorGUILayout.BeginFoldoutHeaderGroup(
+            pathFoldout, "Path Settings");
+
+        if (pathFoldout)
+        {
+            EditorGUI.indentLevel++;
+
+            EditorGUILayout.PropertyField(width);
+            EditorGUILayout.PropertyField(splineResolution);
+            EditorGUILayout.PropertyField(widthSegments);
+
+            EditorGUI.indentLevel--;
+        }
+
+        EditorGUILayout.EndFoldoutHeaderGroup();
+    }
+
+    private void DrawTerrainSettings()
+    {
+        terrainFoldout = EditorGUILayout.BeginFoldoutHeaderGroup(
+            terrainFoldout, "Terrain Settings");
+
+        if (terrainFoldout)
+        {
+            EditorGUI.indentLevel++;
+
+            EditorGUILayout.PropertyField(terrainLayer);
+            EditorGUILayout.PropertyField(terrainOffset);
+            EditorGUILayout.PropertyField(terrainRayHeight);
+            EditorGUILayout.PropertyField(terrainRayDistance);
+
+            EditorGUI.indentLevel--;
+        }
+
+        EditorGUILayout.EndFoldoutHeaderGroup();
+    }
+
+    private void DrawAppearanceSettings()
+    {
+        appearanceFoldout = EditorGUILayout.BeginFoldoutHeaderGroup(
+            appearanceFoldout, "Appearance");
+
+        if (appearanceFoldout)
+        {
+            EditorGUI.indentLevel++;
+
+            EditorGUILayout.Space(3);
+
+            EditorGUILayout.LabelField(
+                "Texture Blending",
+                EditorStyles.boldLabel);
+
+            EditorGUILayout.PropertyField(enableTextureBlending);
+
+            if (enableTextureBlending.boolValue)
+            {
+                EditorGUILayout.PropertyField(edgeBlendWidth);
+                EditorGUILayout.PropertyField(startFadeLength);
+                EditorGUILayout.PropertyField(endFadeLength);
+            }
+
+            EditorGUILayout.Space(8);
+
+            EditorGUILayout.LabelField(
+                "Natural Edges",
+                EditorStyles.boldLabel);
+
+            EditorGUILayout.PropertyField(irregularEdges);
+
+            if (irregularEdges.boolValue)
+            {
+                EditorGUILayout.PropertyField(edgeVariation);
+                EditorGUILayout.PropertyField(edgeNoiseScale);
+            }
+
+            EditorGUI.indentLevel--;
+        }
+
+        EditorGUILayout.EndFoldoutHeaderGroup();
+    }
+
+    private void DrawMaterialSettings()
+    {
+        materialFoldout = EditorGUILayout.BeginFoldoutHeaderGroup(
+            materialFoldout, "Material");
+
+        if (materialFoldout)
+        {
+            EditorGUI.indentLevel++;
+
+            EditorGUILayout.PropertyField(
+                pathMaterial,
+                new GUIContent("Path Material"));
+
+            EditorGUI.indentLevel--;
+        }
+
+        EditorGUILayout.EndFoldoutHeaderGroup();
+    }
+
+    private void DrawPointsSettings()
+    {
+        int pointCount = points.arraySize;
+
+        pointsFoldout = EditorGUILayout.BeginFoldoutHeaderGroup(
+            pointsFoldout,
+            $"Control Points ({pointCount})");
+
+        if (pointsFoldout)
+        {
+            EditorGUI.indentLevel++;
+
+            EditorGUILayout.PropertyField(
+                points,
+                new GUIContent("Points"),
+                true);
+
+            EditorGUI.indentLevel--;
+        }
+
+        EditorGUILayout.EndFoldoutHeaderGroup();
+    }
+
+    private void DrawPathActions()
+    {
+        EditorGUILayout.LabelField(
+            "Path Actions",
+            EditorStyles.boldLabel);
+
+        EditorGUILayout.Space(4);
+
+        GUI.backgroundColor = new Color(0.35f, 0.75f, 0.45f);
+
+        if (GUILayout.Button(
+            isDrawing ? "Drawing Active" : "Draw Path",
+            GUILayout.Height(32)))
         {
             isDrawing = true;
+            SceneView.RepaintAll();
+        }
+
+        GUI.backgroundColor = Color.white;
+
+        EditorGUILayout.BeginHorizontal();
+
+        if (GUILayout.Button("Generate Preview"))
+        {
+            Undo.RecordObject(path, "Generate Path");
+
+            path.GenerateMesh();
+
+            EditorUtility.SetDirty(path);
             SceneView.RepaintAll();
         }
 
@@ -42,22 +282,20 @@ public class PathEditor : Editor
             SceneView.RepaintAll();
         }
 
-        if (GUILayout.Button("Generate Preview"))
+        EditorGUILayout.EndHorizontal();
+
+        EditorGUILayout.Space(4);
+
+        GUI.backgroundColor = new Color(0.3f, 0.65f, 0.9f);
+
+        if (GUILayout.Button(
+            "Finish Path",
+            GUILayout.Height(32)))
         {
-            Undo.RecordObject(path, "Generate Path");
-            path.GenerateMesh();
-            EditorUtility.SetDirty(path);
-            SceneView.RepaintAll();
+            FinishPath();
         }
 
-        if (GUILayout.Button("Finish Path"))
-            FinishPath();
-
-        EditorGUILayout.HelpBox(
-            "While drawing, left-click the terrain once to add each point. " +
-            "Dragging will not add points. Use Enable Texture Blending " +
-            "to toggle soft edges and end fades.",
-            MessageType.Info);
+        GUI.backgroundColor = Color.white;
     }
 
     private void OnSceneGUI(SceneView sceneView)
@@ -148,14 +386,19 @@ public class PathEditor : Editor
 
         Undo.RecordObject(path, "Add Path Point");
 
-        List<Vector3> points = new List<Vector3>(path.points);
-        points.Add(localPoint);
-        path.points = points.ToArray();
+        List<Vector3> newPoints =
+            new List<Vector3>(path.points ?? new Vector3[0]);
+
+        newPoints.Add(localPoint);
+        path.points = newPoints.ToArray();
 
         path.GenerateMesh();
 
         EditorUtility.SetDirty(path);
+        serializedObject.Update();
+
         SceneView.RepaintAll();
+        Repaint();
     }
 
     private void FinishPath()
@@ -166,6 +409,7 @@ public class PathEditor : Editor
                 "Cannot Finish Path",
                 "Add at least 2 path points first.",
                 "OK");
+
             return;
         }
 
@@ -201,7 +445,10 @@ public class PathEditor : Editor
         if (destinationFilter.sharedMesh == null)
         {
             DestroyImmediate(finished);
-            Debug.LogError("Finished path mesh generation failed.");
+
+            Debug.LogError(
+                "Finished path mesh generation failed.");
+
             return;
         }
 
@@ -223,13 +470,18 @@ public class PathEditor : Editor
         Selection.activeGameObject = finished;
 
         Undo.RecordObject(path, "Clear Finished Path");
+
         path.points = new Vector3[0];
         path.GenerateMesh();
 
         EditorUtility.SetDirty(path);
 
         isDrawing = false;
+
+        serializedObject.Update();
+
         SceneView.RepaintAll();
+        Repaint();
 
         Debug.Log("Path finished and saved as a prefab.");
     }
@@ -310,6 +562,7 @@ public class PathEditor : Editor
         AssetDatabase.Refresh();
 
         Debug.Log("Saved prefab: " + prefabPath);
+
         return true;
     }
 }
