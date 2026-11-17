@@ -10,6 +10,10 @@ public class EnemyAI : MonoBehaviour
 
     [SerializeField] private LayerMask whatIsGround, whatIsPlayer;
 
+    [SerializeField] private GameObject Projectile;
+
+    [SerializeField] private float Health;
+
     //Patrolling
    [SerializeField] private Vector3 walkPoint;
     bool walkPointSet;
@@ -75,27 +79,45 @@ public class EnemyAI : MonoBehaviour
     }
     private void AttackPlayer()
     {
-        //Make sure enemy doesn't move
         agent.SetDestination(transform.position);
-
         transform.LookAt(player);
 
-        if (!alreadyAttacked)
-        {
-            ///Attack code here
-            
-            
-            
-            ///
+        if (alreadyAttacked)
+            return;
 
+        GameObject newProjectile = Instantiate(Projectile,transform.position,Quaternion.identity);
 
-            alreadyAttacked = true;
-            Invoke(nameof(ResetAttack),timeBetweenAttacks);
-        }
+        Rigidbody rb = newProjectile.GetComponent<Rigidbody>();
+
+        rb.AddForce(transform.forward * 32f, ForceMode.Impulse);
+        rb.AddForce(transform.up * 8f, ForceMode.Impulse);
+
+        alreadyAttacked = true;
+        Invoke(nameof(ResetAttack), timeBetweenAttacks);
     }
 
-   private void ResetAttack()
+    private void ResetAttack()
     {
         alreadyAttacked = false;
     }
+
+    private void TakeDamage(int damage)
+    {
+        Health -= damage;
+
+        if (Health < 0) Invoke(nameof(DestroyEnemy), 2f);
+    }
+        private void DestroyEnemy()
+    {
+        Destroy(gameObject);
+    }
+
+    private void OnDrawGizmos()
+    {
+        Gizmos.color = Color.red;
+        Gizmos.DrawWireSphere(transform.position, attackRange);
+        Gizmos.color = Color.yellow;
+        Gizmos.DrawWireSphere(transform.position, sightRange);
+    }
+
 }
