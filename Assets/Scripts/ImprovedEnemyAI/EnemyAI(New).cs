@@ -19,14 +19,19 @@ public class EnemyAI : MonoBehaviour
     bool walkPointSet;
     [SerializeField] private float walkPointRange;
 
+    //Melee
+    [SerializeField] private Transform meleePoint;
+    [SerializeField] private float meleeRadius = 1.2f;
+    [SerializeField] private int meleeDamage = 12;
+
     //Attacking
    [SerializeField] private float timeBetweenAttacks;
     bool alreadyAttacked;
 
     //States
     [SerializeField] private float sightRange, attackRange;
-    [SerializeField] private bool playerInSightRange, playerInAttackRange;
-
+    [SerializeField] private bool playerInSightRange, playerInAttackRange, playerInMeleeRange;
+  
     private void Awake()
     {
         player = GameObject.Find("MainPlayer").transform;
@@ -44,10 +49,12 @@ public class EnemyAI : MonoBehaviour
 
         playerInSightRange = Physics.CheckSphere(transform.position, sightRange, whatIsPlayer);
         playerInAttackRange = Physics.CheckSphere(transform.position, attackRange, whatIsPlayer);
+        playerInMeleeRange = Physics.CheckSphere(transform.position, meleeRadius, whatIsPlayer);
 
         if (!playerInSightRange && !playerInAttackRange) Patrolling();
         if (playerInSightRange && !playerInAttackRange) ChasePlayer();
         if (playerInAttackRange && playerInAttackRange) AttackPlayer();
+        if (!playerInSightRange && playerInMeleeRange) AttackPlayer();
     }
 
     private void Patrolling()
@@ -94,6 +101,23 @@ public class EnemyAI : MonoBehaviour
 
         alreadyAttacked = true;
         Invoke(nameof(ResetAttack), timeBetweenAttacks);
+    }
+
+    private void MeleeAttack()
+    {
+        agent.SetDestination(transform.position);
+        transform.LookAt(player);
+
+        if (!alreadyAttacked)
+            return;
+
+        Vector3 hitOrigin = meleePoint !=null? meleePoint.position : transform.position;
+        Collider[] hitPlayers = Physics.OverlapSphere(hitOrigin, meleeRadius, whatIsPlayer);
+
+        foreach (Collider collider in hitPlayers)
+        {
+            
+        }
     }
 
     private void ResetAttack()
