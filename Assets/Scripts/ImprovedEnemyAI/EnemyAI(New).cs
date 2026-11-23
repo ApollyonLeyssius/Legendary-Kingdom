@@ -15,7 +15,7 @@ public class EnemyAI : MonoBehaviour
     [SerializeField] private float Health;
 
     //Patrolling
-   [SerializeField] private Vector3 walkPoint;
+    [SerializeField] private Vector3 walkPoint;
     bool walkPointSet;
     [SerializeField] private float walkPointRange;
 
@@ -23,15 +23,16 @@ public class EnemyAI : MonoBehaviour
     [SerializeField] private Transform meleePoint;
     [SerializeField] private float meleeRadius = 1.2f;
     [SerializeField] private int meleeDamage = 12;
+    [SerializeField] private float meleeCooldown = 10f;
 
     //Attacking
-   [SerializeField] private float timeBetweenAttacks;
+    [SerializeField] private float timeBetweenAttacks;
     bool alreadyAttacked;
 
     //States
     [SerializeField] private float sightRange, attackRange;
     [SerializeField] private bool playerInSightRange, playerInAttackRange, playerInMeleeRange;
-  
+
     private void Awake()
     {
         player = GameObject.Find("MainPlayer").transform;
@@ -51,10 +52,23 @@ public class EnemyAI : MonoBehaviour
         playerInAttackRange = Physics.CheckSphere(transform.position, attackRange, whatIsPlayer);
         playerInMeleeRange = Physics.CheckSphere(transform.position, meleeRadius, whatIsPlayer);
 
-        if (!playerInSightRange && !playerInAttackRange) Patrolling();
-        if (playerInSightRange && !playerInAttackRange) ChasePlayer();
-        if (playerInAttackRange && playerInAttackRange) AttackPlayer();
-        if (!playerInSightRange && playerInMeleeRange) AttackPlayer();
+
+        if (playerInMeleeRange)
+        {
+            MeleeAttack();
+        }
+        else if (playerInAttackRange)
+        {
+            AttackPlayer();
+        }
+        else if (playerInSightRange)
+        {
+            ChasePlayer();
+        }
+        else
+        {
+            Patrolling();
+        }
     }
 
     private void Patrolling()
@@ -92,7 +106,7 @@ public class EnemyAI : MonoBehaviour
         if (alreadyAttacked)
             return;
 
-        GameObject newProjectile = Instantiate(Projectile,transform.position,Quaternion.identity);
+        GameObject newProjectile = Instantiate(Projectile, transform.position, Quaternion.identity);
 
         Rigidbody rb = newProjectile.GetComponent<Rigidbody>();
 
@@ -108,16 +122,42 @@ public class EnemyAI : MonoBehaviour
         agent.SetDestination(transform.position);
         transform.LookAt(player);
 
-        if (!alreadyAttacked)
+        if (alreadyAttacked)
             return;
 
-        Vector3 hitOrigin = meleePoint !=null? meleePoint.position : transform.position;
-        Collider[] hitPlayers = Physics.OverlapSphere(hitOrigin, meleeRadius, whatIsPlayer);
+        Debug.Log("Melee attack performed!");
+
+        Vector3 hitOrigin = meleePoint != null
+            ? meleePoint.position
+            : transform.position;
+
+        Collider[] hitPlayers = Physics.OverlapSphere(
+            hitOrigin,
+            meleeRadius,
+            whatIsPlayer
+        );
+
+        Debug.Log("Players detected: " + hitPlayers.Length);
 
         foreach (Collider collider in hitPlayers)
         {
-            
+            Debug.Log("Hit registered");
+
+            Health playerHealth = collider.GetComponentInParent<Health>();
+
+            if (playerHealth != null)
+            {
+                playerHealth.TakeDamage(meleeDamage);
+                Debug.Log("Player took " + meleeDamage + " damage!");
+            }
+            else
+            {
+                Debug.LogWarning("Player detected, but no Health component found!");
+            }
         }
+
+        alreadyAttacked = true;
+        Invoke(nameof(ResetAttack), meleeCooldown);
     }
 
     private void ResetAttack()
@@ -131,7 +171,7 @@ public class EnemyAI : MonoBehaviour
 
         if (Health < 0) Invoke(nameof(DestroyEnemy), 2f);
     }
-        private void DestroyEnemy()
+    private void DestroyEnemy()
     {
         Destroy(gameObject);
     }
@@ -140,8 +180,16 @@ public class EnemyAI : MonoBehaviour
     {
         Gizmos.color = Color.red;
         Gizmos.DrawWireSphere(transform.position, attackRange);
+
         Gizmos.color = Color.yellow;
         Gizmos.DrawWireSphere(transform.position, sightRange);
-    }
 
+        Gizmos.color = Color.green;
+
+        Vector3 hitOrigin = meleePoint != null
+            ? meleePoint.position
+            : transform.position;
+
+        Gizmos.DrawWireSphere(hitOrigin, meleeRadius);
+    }
 }

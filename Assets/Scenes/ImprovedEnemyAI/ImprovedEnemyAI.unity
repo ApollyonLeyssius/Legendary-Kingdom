@@ -384,6 +384,7 @@ Transform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 484708849}
+  - {fileID: 1435243413}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!195 &631111392
@@ -432,11 +433,16 @@ MonoBehaviour:
   Health: 0
   walkPoint: {x: 0, y: 0, z: 0}
   walkPointRange: 20
+  meleePoint: {fileID: 1435243413}
+  meleeRadius: 1.2
+  meleeDamage: 12
+  meleeCooldown: 2
   timeBetweenAttacks: 0.5
   sightRange: 15
   attackRange: 10
   playerInSightRange: 0
   playerInAttackRange: 0
+  playerInMeleeRange: 0
 --- !u!1 &1208251482
 GameObject:
   m_ObjectHideFlags: 0
@@ -616,6 +622,37 @@ Transform:
   - {fileID: 1449187507}
   - {fileID: 1706279635}
   m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1435243412
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1435243413}
+  m_Layer: 0
+  m_Name: MeleePoint
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1435243413
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1435243412}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: 0.02, y: 0.34, z: 1.91}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 631111391}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1449187506
 GameObject:
