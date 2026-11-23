@@ -28,5 +28,10 @@ public class InputEvents
         onQuestLogTogglePressed?.Invoke();
     }
 
+    public event Action<InputEventContext> OnAttackPressed;
+    public void AttackPressed()
+    {
+        OnAttackPressed?.Invoke(inputEventContext);
+    }
 
 }

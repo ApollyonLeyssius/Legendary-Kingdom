@@ -11,13 +11,13 @@ VAR Dialoguechanger = 0
 }
 
 = requirementsNotMet
-Jij bent hayek zwak! Kom terug wanneer je sterk genoeg bent! # voice:coin_start_01
+Jij bent hayek zwak! Kom terug wanneer je sterk genoeg bent! #voice:coin_start_01 #speaker:Sammy
 -> END
 
 = canStart
 Ewa Zebi!!!!! # voice:coin_start_02
 Kan je mij die hayek grote coins geven? # voice:coin_start_03
-* [Ewa ja!]
+* [Ewa ja!] Ja, dat doe ik voor je. #speaker:Sammy
     ~ StartQuest("CollectCoinsQuest")
     Dankjewel niffo! # voice:coin_start_04
 * [Kifesh met jou vriend!]

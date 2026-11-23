@@ -9,7 +9,17 @@ public class PlayerAttack : MonoBehaviour
     [SerializeField] private float AttackCooldown = 1f;
     [SerializeField] private GameObject Attacks;
     private float lastAttackTime = -Mathf.Infinity;
-    
+
+    private void OnEnable()
+    {
+        GameEventsManager.instance.inputEvents.OnAttackPressed += AttackPlayer;
+    }
+
+    private void OnDisable()
+    {
+        GameEventsManager.instance.inputEvents.OnAttackPressed -= AttackPlayer;
+    }
+
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     void Start()
     {
@@ -25,17 +35,24 @@ public class PlayerAttack : MonoBehaviour
     {
         Instantiate(Attacks, transform.position, transform.rotation);
     }
-    private void TakeDamage()
+    public void TakeDamage(float damage)
     {
-       PlayerData.CurrentHealth -= PlayerData.AttackDamage;
+        if (damage <= 0f) 
+        {
+            return;
+        }
+
+        PlayerData.CurrentHealth = Mathf.Max(PlayerData.CurrentHealth - damage, 0f);
+
+        GameEventsManager.instance.combatEvents.PlayerHealthChanged(PlayerData.CurrentHealth, PlayerData.MaxHealth);
     }
     private void OnTriggerEnter(Collider other)
     {
 
     }
-    public void AttackPlayer(InputAction.CallbackContext context)
+    private void AttackPlayer(InputEventContext inputEventContext)
     {
-        if (!context.performed) return;
+        //if (!context.performed) return;
         if (Time.time - lastAttackTime < AttackCooldown) return;
 
         PlayerAttacking();

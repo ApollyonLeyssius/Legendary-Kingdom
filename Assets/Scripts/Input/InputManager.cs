@@ -27,4 +27,12 @@ public class InputManager : MonoBehaviour
             GameEventsManager.instance.inputEvents.QuestLogTogglePressed();
         }
     }
+
+    public void AttackPressed(InputAction.CallbackContext context)
+    {
+        if (context.started)
+        {
+            GameEventsManager.instance.inputEvents.AttackPressed();
+        }
+    }
 }

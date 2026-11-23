@@ -10,6 +10,7 @@ public class GameEventsManager : MonoBehaviour
     public DialogueEvents dialogueEvents;
     public EnemyEvents enemyEvents;
     public InputEvents inputEvents;
+    public CombatEvents combatEvents;
 
     private void Awake()
     {
@@ -27,5 +28,6 @@ public class GameEventsManager : MonoBehaviour
         dialogueEvents = new DialogueEvents();
         enemyEvents = new EnemyEvents();
         inputEvents = new InputEvents();
+        combatEvents = new CombatEvents();
     }
 }

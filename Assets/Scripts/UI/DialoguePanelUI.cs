@@ -4,13 +4,19 @@ using Ink.Runtime;
 using System.Collections.Generic;
 using System;
 using Unity.VisualScripting;
+using System.Collections;
 
 public class DialoguePanelUI : MonoBehaviour
 {
+    [SerializeField] private float typingSpeed = 0.04f;
     [Header("Components")]
     [SerializeField] private GameObject contentParent;
     [SerializeField] private TextMeshProUGUI dialogueText;
     [SerializeField] private DialogueChoiceButton[] choiceButtons;
+
+    //private bool canContinueToNextLine = false;
+
+    private Coroutine displayLineCoroutine;
 
     private void OnEnable()
     {
@@ -45,6 +51,13 @@ public class DialoguePanelUI : MonoBehaviour
 
     private void DisplayDialogue(string dialogueLine, List<Choice> dialogueChoises)
     {
+
+       /* if (displayLineCoroutine != null)
+        {
+            StopCoroutine(displayLineCoroutine);
+        }
+        displayLineCoroutine = StartCoroutine(DisplayLine(dialogueLine)); */
+
         dialogueText.text = dialogueLine;
 
         if (dialogueChoises.Count > choiceButtons.Length) 
@@ -80,5 +93,16 @@ public class DialoguePanelUI : MonoBehaviour
     private void ResetPanel()
     {
         dialogueText.text = "";
+    }
+
+    private IEnumerator DisplayLine(string line)
+    {
+        dialogueText.text = "";
+
+        foreach (char letter in line.ToCharArray())
+        {
+            dialogueText.text += letter;
+            yield return new WaitForSeconds(typingSpeed);
+        }
     }
 }

@@ -8,14 +8,16 @@ public class PlayerData
 
     public int AttackDamage;
     public string CharacterName;
-
-
-
-
 }
 
 public enum CombatState
 {
     InCombat,
     OutOfCombat
+}
+
+public enum CharaterType
+{
+    Player,
+    Enemy
 }
