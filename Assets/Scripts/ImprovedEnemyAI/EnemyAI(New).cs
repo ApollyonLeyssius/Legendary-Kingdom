@@ -33,6 +33,9 @@ public class EnemyAI : MonoBehaviour
     [SerializeField] private float sightRange, attackRange;
     [SerializeField] private bool playerInSightRange, playerInAttackRange, playerInMeleeRange;
 
+    [Header("EnemyData")]
+    [SerializeField] private EnemyData enemyData;
+
     private void Awake()
     {
         player = GameObject.Find("MainPlayer").transform;
