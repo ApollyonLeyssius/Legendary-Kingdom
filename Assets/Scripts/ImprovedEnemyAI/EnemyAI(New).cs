@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.AI;
+using UnityEngine.UI;
 
 [RequireComponent(typeof(NavMeshAgent))]
 public class EnemyAI : MonoBehaviour
@@ -25,6 +26,12 @@ public class EnemyAI : MonoBehaviour
     [SerializeField] private int meleeDamage = 12;
     [SerializeField] private float meleeCooldown = 10f;
 
+    //UI
+    [Header("Health Bar UI")]
+    [SerializeField] private Transform healthBarCanvas;
+    [SerializeField] private Slider healthSlider;
+    private Transform mainCameraTransform;
+
     //Attacking
     [SerializeField] private float timeBetweenAttacks;
     bool alreadyAttacked;
@@ -45,6 +52,16 @@ public class EnemyAI : MonoBehaviour
         {
             player = playerObject.transform;
         }
+        if (Camera.main != null)
+        {
+            mainCameraTransform = Camera.main.transform;
+        }
+
+        if (healthSlider != null)
+        {
+            healthSlider.maxValue = Health;
+            healthSlider.value = Health;
+        }
     }
 
     private void Update()
@@ -54,7 +71,6 @@ public class EnemyAI : MonoBehaviour
         playerInSightRange = Physics.CheckSphere(transform.position, sightRange, whatIsPlayer);
         playerInAttackRange = Physics.CheckSphere(transform.position, attackRange, whatIsPlayer);
         playerInMeleeRange = Physics.CheckSphere(transform.position, meleeRadius, whatIsPlayer);
-
 
         if (playerInMeleeRange)
         {
@@ -71,6 +87,13 @@ public class EnemyAI : MonoBehaviour
         else
         {
             Patrolling();
+        }
+    }
+           private void LateUpdate()
+    {
+        if (healthBarCanvas != null && mainCameraTransform != null)
+        {
+            healthBarCanvas.LookAt(healthBarCanvas.position + mainCameraTransform.forward);
         }
     }
 
