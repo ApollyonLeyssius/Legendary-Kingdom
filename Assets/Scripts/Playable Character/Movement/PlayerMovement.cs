@@ -1,4 +1,3 @@
-
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -32,27 +31,20 @@ public class PlayerMovement : MonoBehaviour
     [Header("Debugging")]
     [SerializeField] private bool showAnimatorDebug = true;
 
-    private static readonly int WalkingTrigger =
+    private static readonly int WalkingHash =
         Animator.StringToHash("IsWalking");
 
-    private static readonly int IdleTrigger =
+    private static readonly int IdleHash =
         Animator.StringToHash("IsIdle");
 
-    private static readonly int JumpTrigger =
+    private static readonly int JumpHash =
         Animator.StringToHash("IsJumping");
 
-    private static readonly int SprintTrigger =
+    private static readonly int SprintHash =
         Animator.StringToHash("IsSprinting");
 
-    private enum MovementState
-    {
-        Idle,
-        Walking,
-        Sprinting
-    }
-
-    private MovementState currentMovementState = MovementState.Idle;
-    private bool movementStateInitialized;
+    private static readonly int GroundedHash =
+        Animator.StringToHash("IsGrounded");
 
     private CharacterController controller;
 
@@ -70,6 +62,7 @@ public class PlayerMovement : MonoBehaviour
     private Vector3 cameraFollowVelocity;
 
     private bool isSprinting;
+    private bool wasGrounded;
 
     private void Awake()
     {
@@ -161,7 +154,19 @@ public class PlayerMovement : MonoBehaviour
         cameraFocus = transform.position
             + Vector3.up * cameraTargetHeight;
 
+        wasGrounded = controller.isGrounded;
+
         UpdateCameraTransform();
+
+        if (animator != null)
+        {
+            animator.SetBool(
+                GroundedHash,
+                wasGrounded
+            );
+
+            UpdateMovementAnimation(false);
+        }
 
         DebugAnimator();
     }
@@ -174,7 +179,8 @@ public class PlayerMovement : MonoBehaviour
 
     private void Look()
     {
-        Vector2 lookInput = lookAction.ReadValue<Vector2>();
+        Vector2 lookInput =
+            lookAction.ReadValue<Vector2>();
 
         bool usingMouse =
             lookAction.activeControl?.device is Mouse;
@@ -202,10 +208,7 @@ public class PlayerMovement : MonoBehaviour
 
         bool isMoving = input.sqrMagnitude > 0.001f;
 
-        isSprinting =
-            isMoving && sprintAction.IsPressed();
-
-        UpdateMovementAnimation(isMoving);
+        isSprinting = isMoving && sprintAction.IsPressed();
 
         Quaternion cameraHeading = Quaternion.Euler(
             0f,
@@ -259,6 +262,30 @@ public class PlayerMovement : MonoBehaviour
         {
             verticalVelocity = 0f;
         }
+
+        bool groundedNow = controller.isGrounded;
+
+        if (animator != null)
+        {
+            animator.SetBool(
+                GroundedHash,
+                groundedNow
+            );
+
+            if (groundedNow)
+            {
+                UpdateMovementAnimation(isMoving);
+            }
+            else
+            {
+                // Disable locomotion animations in the air.
+                animator.SetBool(IdleHash, false);
+                animator.SetBool(WalkingHash, false);
+                animator.SetBool(SprintHash, false);
+            }
+        }
+
+        wasGrounded = groundedNow;
     }
 
     private void HandleJump()
@@ -278,7 +305,7 @@ public class PlayerMovement : MonoBehaviour
 
                 if (animator != null)
                 {
-                    animator.SetTrigger(JumpTrigger);
+                    animator.SetTrigger(JumpHash);
                 }
             }
         }
@@ -288,60 +315,27 @@ public class PlayerMovement : MonoBehaviour
 
     private void UpdateMovementAnimation(bool isMoving)
     {
-        MovementState newState;
-
-        if (!isMoving)
-        {
-            newState = MovementState.Idle;
-        }
-        else if (isSprinting && useSprintAnimation)
-        {
-            newState = MovementState.Sprinting;
-        }
-        else
-        {
-            newState = MovementState.Walking;
-        }
-
-        if (movementStateInitialized &&
-            newState == currentMovementState)
-        {
-            return;
-        }
-
-        currentMovementState = newState;
-        movementStateInitialized = true;
-
         if (animator == null)
-        {
             return;
-        }
 
-        // Clear previous movement requests.
-        animator.ResetTrigger(WalkingTrigger);
-        animator.ResetTrigger(IdleTrigger);
-        animator.ResetTrigger(SprintTrigger);
+        bool shouldSprint = isMoving && isSprinting && useSprintAnimation;
+        bool shouldWalk = isMoving && !shouldSprint;
+        bool shouldIdle = !isMoving;
 
-        switch (currentMovementState)
-        {
-            case MovementState.Idle:
-                animator.SetTrigger(IdleTrigger);
-                break;
-
-            case MovementState.Walking:
-                animator.SetTrigger(WalkingTrigger);
-                break;
-
-            case MovementState.Sprinting:
-                animator.SetTrigger(SprintTrigger);
-                break;
-        }
+        animator.SetBool(IdleHash, shouldIdle);
+        animator.SetBool(WalkingHash, shouldWalk);
+        animator.SetBool(SprintHash, shouldSprint);
 
         if (showAnimatorDebug)
         {
+            string state = shouldIdle
+                ? "Idle"
+                : shouldSprint
+                    ? "Sprinting"
+                    : "Walking";
+
             Debug.Log(
-                "Player movement animation: " +
-                currentMovementState
+                "Player movement animation: " + state
             );
         }
     }
@@ -349,9 +343,7 @@ public class PlayerMovement : MonoBehaviour
     private void DebugAnimator()
     {
         if (!showAnimatorDebug)
-        {
             return;
-        }
 
         if (animator == null)
         {
@@ -372,44 +364,55 @@ public class PlayerMovement : MonoBehaviour
                 : "NONE")
         );
 
-        foreach (AnimatorControllerParameter parameter
-                 in animator.parameters)
-        {
-            Debug.Log(
-                "Animator Parameter: " +
-                parameter.name +
-                " | Type: " +
-                parameter.type
-            );
-        }
+        CheckAnimatorParameter(
+            "IsWalking",
+            AnimatorControllerParameterType.Bool
+        );
 
-        CheckAnimatorTrigger("IsWalking");
-        CheckAnimatorTrigger("IsIdle");
-        CheckAnimatorTrigger("IsJumping");
-        CheckAnimatorTrigger("IsSprinting");
+        CheckAnimatorParameter(
+            "IsIdle",
+            AnimatorControllerParameterType.Bool
+        );
+
+        CheckAnimatorParameter(
+            "IsJumping",
+            AnimatorControllerParameterType.Trigger
+        );
+
+        CheckAnimatorParameter(
+            "IsSprinting",
+            AnimatorControllerParameterType.Bool
+        );
+
+        CheckAnimatorParameter(
+            "IsGrounded",
+            AnimatorControllerParameterType.Bool
+        );
     }
 
-    private void CheckAnimatorTrigger(string parameterName)
+    private void CheckAnimatorParameter(
+        string parameterName,
+        AnimatorControllerParameterType expectedType
+    )
     {
         foreach (AnimatorControllerParameter parameter
                  in animator.parameters)
         {
             if (parameter.name != parameterName)
-            {
                 continue;
-            }
 
-            if (parameter.type ==
-                AnimatorControllerParameterType.Trigger)
+            if (parameter.type == expectedType)
             {
                 Debug.Log(
-                    "Animator Trigger OK: " + parameterName
+                    "Animator Parameter OK: " + parameterName
                 );
             }
             else
             {
                 Debug.LogError(
-                    parameterName + " is not a Trigger!"
+                    parameterName +
+                    " has the wrong type! Expected: " +
+                    expectedType
                 );
             }
 
@@ -417,7 +420,7 @@ public class PlayerMovement : MonoBehaviour
         }
 
         Debug.LogError(
-            "Missing Animator Trigger: " + parameterName
+            "Missing Animator Parameter: " + parameterName
         );
     }
 
