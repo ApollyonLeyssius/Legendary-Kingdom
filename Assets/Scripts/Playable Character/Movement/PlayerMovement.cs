@@ -27,21 +27,17 @@ public class PlayerMovement : MonoBehaviour
 
     [Header("Animation")]
     [SerializeField] private bool useSprintAnimation = true;
+    [SerializeField] private float animationSmoothTime = 0.1f;
+    [SerializeField] private float groundedGraceTime = 0.08f;
 
     [Header("Debugging")]
     [SerializeField] private bool showAnimatorDebug = true;
 
-    private static readonly int WalkingHash =
-        Animator.StringToHash("IsWalking");
-
-    private static readonly int IdleHash =
-        Animator.StringToHash("IsIdle");
+    private static readonly int SpeedHash =
+        Animator.StringToHash("Speed");
 
     private static readonly int JumpHash =
         Animator.StringToHash("IsJumping");
-
-    private static readonly int SprintHash =
-        Animator.StringToHash("IsSprinting");
 
     private static readonly int GroundedHash =
         Animator.StringToHash("IsGrounded");
@@ -63,6 +59,8 @@ public class PlayerMovement : MonoBehaviour
 
     private bool isSprinting;
     private bool wasGrounded;
+    private float groundedGraceTimer;
+    private string lastLoggedAnimationState;
 
     private void Awake()
     {
@@ -155,6 +153,7 @@ public class PlayerMovement : MonoBehaviour
             + Vector3.up * cameraTargetHeight;
 
         wasGrounded = controller.isGrounded;
+        groundedGraceTimer = wasGrounded ? groundedGraceTime : 0f;
 
         UpdateCameraTransform();
 
@@ -165,7 +164,8 @@ public class PlayerMovement : MonoBehaviour
                 wasGrounded
             );
 
-            UpdateMovementAnimation(false);
+            animator.SetFloat(SpeedHash, 0f);
+            UpdateMovementAnimation(0f, false);
         }
 
         DebugAnimator();
@@ -263,7 +263,16 @@ public class PlayerMovement : MonoBehaviour
             verticalVelocity = 0f;
         }
 
-        bool groundedNow = controller.isGrounded;
+        if (controller.isGrounded && verticalVelocity <= 0.01f)
+        {
+            groundedGraceTimer = groundedGraceTime;
+        }
+        else
+        {
+            groundedGraceTimer = Mathf.Max(0f, groundedGraceTimer - Time.deltaTime);
+        }
+
+        bool groundedNow = groundedGraceTimer > 0f;
 
         if (animator != null)
         {
@@ -272,17 +281,7 @@ public class PlayerMovement : MonoBehaviour
                 groundedNow
             );
 
-            if (groundedNow)
-            {
-                UpdateMovementAnimation(isMoving);
-            }
-            else
-            {
-                // Disable locomotion animations in the air.
-                animator.SetBool(IdleHash, false);
-                animator.SetBool(WalkingHash, false);
-                animator.SetBool(SprintHash, false);
-            }
+            UpdateMovementAnimation(input.magnitude, isMoving);
         }
 
         wasGrounded = groundedNow;
@@ -290,53 +289,70 @@ public class PlayerMovement : MonoBehaviour
 
     private void HandleJump()
     {
-        if (controller.isGrounded)
+        bool canJump = controller.isGrounded
+            || (groundedGraceTimer > 0f && verticalVelocity <= 0.01f);
+
+        if (controller.isGrounded && verticalVelocity < 0f)
         {
-            if (verticalVelocity < 0f)
-            {
-                verticalVelocity = -2f;
-            }
+            verticalVelocity = -2f;
+        }
 
-            if (jumpAction.WasPressedThisFrame())
-            {
-                verticalVelocity = Mathf.Sqrt(
-                    jumpHeight * -2f * gravity
-                );
+        if (canJump && jumpAction.WasPressedThisFrame())
+        {
+            verticalVelocity = Mathf.Sqrt(
+                jumpHeight * -2f * gravity
+            );
+            groundedGraceTimer = 0f;
 
-                if (animator != null)
-                {
-                    animator.SetTrigger(JumpHash);
-                }
+            if (animator != null)
+            {
+                animator.SetBool(GroundedHash, false);
+                animator.ResetTrigger(JumpHash);
+                animator.SetTrigger(JumpHash);
             }
         }
 
         verticalVelocity += gravity * Time.deltaTime;
     }
 
-    private void UpdateMovementAnimation(bool isMoving)
+    private void UpdateMovementAnimation(float inputMagnitude, bool isMoving)
     {
         if (animator == null)
             return;
 
+        float clampedMagnitude = Mathf.Clamp01(inputMagnitude);
         bool shouldSprint = isMoving && isSprinting && useSprintAnimation;
-        bool shouldWalk = isMoving && !shouldSprint;
-        bool shouldIdle = !isMoving;
+        float targetSpeed = !isMoving
+            ? 0f
+            : (shouldSprint ? 1f : 0.5f * clampedMagnitude);
 
-        animator.SetBool(IdleHash, shouldIdle);
-        animator.SetBool(WalkingHash, shouldWalk);
-        animator.SetBool(SprintHash, shouldSprint);
+        animator.SetFloat(
+            SpeedHash,
+            targetSpeed,
+            animationSmoothTime,
+            Time.deltaTime
+        );
+
+        if (!isMoving && animator.GetFloat(SpeedHash) < 0.01f)
+        {
+            animator.SetFloat(SpeedHash, 0f);
+        }
 
         if (showAnimatorDebug)
         {
-            string state = shouldIdle
+            string state = !isMoving
                 ? "Idle"
                 : shouldSprint
                     ? "Sprinting"
                     : "Walking";
 
-            Debug.Log(
-                "Player movement animation: " + state
-            );
+            if (state != lastLoggedAnimationState)
+            {
+                lastLoggedAnimationState = state;
+                Debug.Log(
+                    "Player movement animation: " + state
+                );
+            }
         }
     }
 
@@ -365,12 +381,12 @@ public class PlayerMovement : MonoBehaviour
         );
 
         CheckAnimatorParameter(
-            "IsWalking",
-            AnimatorControllerParameterType.Bool
+            "Speed",
+            AnimatorControllerParameterType.Float
         );
 
         CheckAnimatorParameter(
-            "IsIdle",
+            "IsGrounded",
             AnimatorControllerParameterType.Bool
         );
 
@@ -380,13 +396,8 @@ public class PlayerMovement : MonoBehaviour
         );
 
         CheckAnimatorParameter(
-            "IsSprinting",
-            AnimatorControllerParameterType.Bool
-        );
-
-        CheckAnimatorParameter(
-            "IsGrounded",
-            AnimatorControllerParameterType.Bool
+            "IsPunching",
+            AnimatorControllerParameterType.Trigger
         );
     }
 

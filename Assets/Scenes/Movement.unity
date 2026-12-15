@@ -634,6 +634,7 @@ MonoBehaviour:
   enemyLayer:
     serializedVersion: 2
     m_Bits: 128
+  animator: {fileID: 0}
 --- !u!114 &1431831609
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -649,6 +650,7 @@ MonoBehaviour:
   maxHealth: 100
   loadDeathSceneOnDeath: 1
   sceneLoader: {fileID: 0}
+  characterType: 0
 --- !u!114 &1431831610
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -770,6 +772,7 @@ MonoBehaviour:
   playerCamera: {fileID: 1301727407}
   animator: {fileID: 1431831614}
   moveSpeed: 5
+  sprintSpeed: 9
   rotationSmoothTime: 0.2
   jumpHeight: 1
   gravity: -20
@@ -781,6 +784,8 @@ MonoBehaviour:
   startingPitch: 15
   minPitch: -25
   maxPitch: 65
+  useSprintAnimation: 1
+  showAnimatorDebug: 1
 --- !u!143 &1431831612
 CharacterController:
   m_ObjectHideFlags: 0
@@ -815,7 +820,7 @@ Animator:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1431831607}
   m_Enabled: 1
-  m_Avatar: {fileID: 0}
+  m_Avatar: {fileID: 9000000, guid: 2f5ce18f8d747fc45b3a459b06eb1811, type: 3}
   m_Controller: {fileID: 9100000, guid: 3227614c5e603134a9cd360ca5f59c21, type: 2}
   m_CullingMode: 0
   m_UpdateMode: 0
@@ -850,8 +855,8 @@ Rigidbody:
     m_Bits: 0
   m_ImplicitCom: 1
   m_ImplicitTensor: 1
-  m_UseGravity: 1
-  m_IsKinematic: 0
+  m_UseGravity: 0
+  m_IsKinematic: 1
   m_Interpolate: 0
   m_Constraints: 0
   m_CollisionDetection: 0
